@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - [#882] Fixed an exception when refreshing build errors after the avatar's scene was closed.
 - [#874] Fixed NDMF previews ignoring Scene view layer visibility and picking settings.
+- [#878] Configure Previews now retains the latest toggle settings across domain reloads and Unity restarts.
 
 ### Changed
 
