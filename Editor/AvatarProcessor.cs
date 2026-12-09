@@ -93,21 +93,39 @@ namespace nadena.dev.ndmf
         {
             var packageInfo = PackageInfo.FindForAssembly(typeof(AvatarProcessor).Assembly);
 
-            // Not in a package, or Unity doesn't know about it (null is also observed for some git installs)
-            if (packageInfo == null || string.IsNullOrEmpty(packageInfo.assetPath))
+            // Not in a package, or Unity doesn't know about it (null is also observed for some git installs), or the
+            // package is immutable
+            if (packageInfo == null
+                || string.IsNullOrEmpty(packageInfo.assetPath)
+                || !IsWritablePackageSource(packageInfo.source))
             {
                 return FallbackTemporaryAssetRoot;
             }
 
-            switch (packageInfo.source)
-            {
-                case PackageSource.Embedded:
-                case PackageSource.Local:
-                    return packageInfo.assetPath + "/__Generated";
-                default:
-                    // Registry, Git, LocalTarball, BuiltIn, Unknown: not writable (or can't be trusted to be)
-                    return FallbackTemporaryAssetRoot;
-            }
+            return packageInfo.assetPath + "/__Generated";
+        }
+
+        /// <summary>
+        /// Returns true if files inside a package from the given source can be created and modified in place.
+        /// Embedded (e.g. VPM/VCC installs in the project's Packages folder) and local (file: dependencies) packages
+        /// are mutable; registry, git, tarball and built-in packages are not (or can't be trusted to be).
+        /// </summary>
+        internal static bool IsWritablePackageSource(PackageSource source)
+        {
+            return source == PackageSource.Embedded || source == PackageSource.Local;
+        }
+
+        /// <summary>
+        /// Returns true if the asset at the given path can be modified or opened for editing in place. Anything
+        /// outside of Packages/ (i.e. in Assets/) is considered writable; for assets in a package, the package must be
+        /// mutable (see IsWritablePackageSource).
+        /// </summary>
+        internal static bool IsAssetPathWritable(string assetPath)
+        {
+            if (!assetPath.StartsWith("Packages/", StringComparison.Ordinal)) return true;
+
+            var packageInfo = PackageInfo.FindForAssetPath(assetPath);
+            return packageInfo != null && IsWritablePackageSource(packageInfo.source);
         }
 
         /// <summary>
