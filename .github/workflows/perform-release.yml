@@ -47,11 +47,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: '10.0.x'
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+
       - name: Install docfx
-        run: |
-          sudo apt-get -y update
-          sudo apt-get -y install dotnet8
-          dotnet tool update -g docfx
+        run: dotnet tool update -g docfx --version 2.82.0
 
       - name: Build documentation
         run: |
