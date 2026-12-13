@@ -832,7 +832,7 @@ namespace nadena.dev.ndmf.preview
         private void CheckParent(Transform parent, BoneState entry)
         {
             // Note that we look up in _bones directly to avoid revisiting the same parent multiple times
-            BoneState? parentState = null;
+            BoneState parentState = null;
             if (parent != null) _bones.TryGetValue(parent, out parentState);
             // If UsedInPipeline isn't set, we need to recurse to set it for all parents
             if (parent == entry.ParentHint?.Original && parentState?.UsedInPipeline != false) return;

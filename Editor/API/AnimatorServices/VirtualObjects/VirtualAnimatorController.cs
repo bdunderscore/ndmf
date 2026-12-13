@@ -91,10 +91,10 @@ namespace nadena.dev.ndmf.animator
             // Note: we avoid calling CheckParameterMutation here for performance reasons (this function is often called
             // in a tight loop). We can however check just the one parameter being set.
             
-            var hadPriorValue = _parameters.TryGetValue(name, out var existing);
-            _parameters = I(_parameters.SetItem(name, CloneParameter(acp)));
+            var previousParameters = _parameters;
+            _parameters = I(previousParameters.SetItem(name, CloneParameter(acp)));
 
-            if (hadPriorValue && existing.type != acp.type)
+            if (previousParameters.TryGetValue(name, out var existing) && existing.type != acp.type)
             {
                 if (_lastParameterType.TryGetValue(name, out var lastType) && lastType != existing.type)
                 {
