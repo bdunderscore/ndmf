@@ -24,7 +24,7 @@ namespace nadena.dev.ndmf.animator
         internal Dictionary<object, ObjectReference> NodeToReference = new();
 
         private int _cloneDepth, _nextVirtualLayer, _virtualLayerBase, _maxMappedPhysLayer;
-        private readonly Queue<Action> _deferredCalls = new();
+        private Queue<Action>? _deferredCalls;
 
         private struct DynamicScopeState
         {
@@ -67,16 +67,26 @@ namespace nadena.dev.ndmf.animator
         {
             private readonly CloneContext _context;
             private readonly Dictionary<object, object> _priorClones;
+            private readonly Queue<Action>? _priorDeferredCalls;
 
             public DistinctScope(CloneContext context)
             {
                 _context = context;
                 _priorClones = context._clones;
+                _priorDeferredCalls = context._deferredCalls;
             }
 
             public void Dispose()
             {
-                _context._clones = _priorClones;
+                try
+                {
+                    _context.FlushDeferredCalls();
+                }
+                finally
+                {
+                    _context._clones = _priorClones;
+                    _context._deferredCalls = _priorDeferredCalls;
+                }
             }
         }
 
@@ -91,8 +101,7 @@ namespace nadena.dev.ndmf.animator
 
         /// <summary>
         ///     Opens a new scope, within which any cloned objects will get a new clone (instead of reusing previously
-        ///     cloned virtual objects). Dispose the returned object to close the scope (and begin using the previously
-        ///     cloned objects).
+        ///     cloned virtual objects). Disposing the scope finishes its deferred clones before restoring the prior cache.
         ///     The main use case of this is where you might want to merge the same animator controller multiple times.
         /// </summary>
         /// <returns></returns>
@@ -100,6 +109,7 @@ namespace nadena.dev.ndmf.animator
         {
             var scope = new DistinctScope(this);
             _clones = new Dictionary<object, object>();
+            _deferredCalls = null; // Leave any pending outer work with its own clone cache.
 
             return scope;
         }
@@ -154,18 +164,19 @@ namespace nadena.dev.ndmf.animator
         }
 
         /// <summary>
-        ///     Runs all deferred clone actions, including any spawned by previously deferred actions. Deferred actions exist
-        ///     only to bound recursion depth during cloning, so it is safe to flush them at an arbitrary point; animator
-        ///     controllers cannot be nested indefinitely.
+        ///     Runs deferred clone actions in the current scope, including any they spawn.
         /// </summary>
-        internal void FlushDeferredCalls()
+        private void FlushDeferredCalls()
         {
+            var deferredCalls = _deferredCalls;
+            if (deferredCalls == null || deferredCalls.Count == 0) return;
+
             // Note that deferred actions might spawn other clones, so be careful not to recurse while flushing.
             _cloneDepth++;
 
             try
             {
-                while (_deferredCalls.TryDequeue(out var action)) action();
+                while (deferredCalls.TryDequeue(out var action)) action();
             }
             finally
             {
@@ -284,7 +295,7 @@ namespace nadena.dev.ndmf.animator
             var overrideStack = _curDynScope;
             // Preserve ambient dynamic-scope state (innate animator key, layer mapper) when we defer calls
             if (_cloneDepth > 0)
-                _deferredCalls.Enqueue(() =>
+                (_deferredCalls ??= new Queue<Action>()).Enqueue(() =>
                 {
                     using var _ = new DynamicScope(this);
                     _curDynScope = overrideStack;

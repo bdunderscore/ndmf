@@ -335,10 +335,6 @@ namespace nadena.dev.ndmf.animator
                     // to mutate them in-place.
                     var result = context.CloneDistinct(aoc.runtimeAnimatorController);
 
-                    // Ensure all deferred clones (blend tree children, transitions) have run so the graph is fully
-                    // materialized before override mappings are resolved.
-                    context.FlushDeferredCalls();
-
                     ApplyClipOverrides(result, context, aoc);
 
                     return result;
