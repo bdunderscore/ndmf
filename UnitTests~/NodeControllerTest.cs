@@ -288,6 +288,32 @@ namespace UnitTests
             }
         }
 
+        [TestCase(typeof(MeshRenderer))]
+        [TestCase(typeof(SkinnedMeshRenderer))]
+        public void PreviewProxiesFollowOriginalGameObjectLayer(Type rendererType)
+        {
+            var original = CreateRoot("Original");
+            original.layer = 2;
+            if (rendererType == typeof(MeshRenderer))
+            {
+                original.AddComponent<MeshFilter>();
+            }
+
+            var renderer = (Renderer)original.AddComponent(rendererType);
+            using var controller = new ProxyObjectController(_cache, renderer, null);
+
+            controller.OnPreFrame();
+            Assert.That(controller.Renderer.gameObject.layer, Is.EqualTo(2), "Setup proxy layer");
+
+            controller.FinishSetup();
+            controller.OnPreFrame();
+            Assert.That(controller.Renderer.gameObject.layer, Is.EqualTo(2), "Primary proxy layer");
+
+            original.layer = 0;
+            controller.OnPreFrame();
+            Assert.That(controller.Renderer.gameObject.layer, Is.EqualTo(0), "Primary proxy layer after change");
+        }
+
         [UnityTest]
         public IEnumerator PipelineParentsPrimaryMeshProxyToOriginalTransformShadow()
         {
