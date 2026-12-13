@@ -102,6 +102,29 @@ namespace UnitTests
         }
 
         [Test]
+        public void ErrorReportDoesNotResolveAvatarAfterSceneCloses()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            ErrorReport report = null;
+            try
+            {
+                var avatar = new GameObject("avatar");
+                SceneManager.MoveGameObjectToScene(avatar, scene);
+                report = ErrorReport.Create(avatar, false);
+
+                EditorSceneManager.ClosePreviewScene(scene);
+
+                Assert.That(report.TryResolveAvatar(out var resolvedAvatar), Is.False);
+                Assert.That(resolvedAvatar, Is.Null);
+            }
+            finally
+            {
+                if (scene.IsValid()) EditorSceneManager.ClosePreviewScene(scene);
+                ErrorReport.Reports.Remove(report);
+            }
+        }
+
+        [Test]
         public void TestEnumerableExpansion()
         {
             var or1 = new ObjectReference(null, "a");
