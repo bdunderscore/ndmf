@@ -2,6 +2,7 @@
 using System.Linq;
 using nadena.dev.ndmf.localization;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -25,10 +26,12 @@ namespace nadena.dev.ndmf.ui
         private Toggle m_toggle;
         private VisualElement m_interactable;
 
+        private static NamedBuildTarget ActiveBuildTarget =>
+            NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(EditorUserBuildSettings.activeBuildTarget));
+
         private void OnEnable()
         {
-            BuildTargetGroup buildTargetGroup = BuildPipeline.GetBuildTargetGroup(EditorUserBuildSettings.activeBuildTarget);
-            var isEnabled = PlayerSettings.GetScriptingDefineSymbolsForGroup(buildTargetGroup).Split(';').Contains(ExperimentalDefine);
+            var isEnabled = PlayerSettings.GetScriptingDefineSymbols(ActiveBuildTarget).Split(';').Contains(ExperimentalDefine);
             
             // Load UXML and USS
             var xml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(UXMLPath);
@@ -58,8 +61,8 @@ namespace nadena.dev.ndmf.ui
 
         void OnClicked()
         {
-            var buildTargetGroup = BuildPipeline.GetBuildTargetGroup(EditorUserBuildSettings.activeBuildTarget);
-            var currentSymbols = PlayerSettings.GetScriptingDefineSymbolsForGroup(buildTargetGroup);
+            var buildTarget = ActiveBuildTarget;
+            var currentSymbols = PlayerSettings.GetScriptingDefineSymbols(buildTarget);
             var defines = currentSymbols.Split(';').ToList();
 
             if (m_toggle.value)
@@ -77,7 +80,7 @@ namespace nadena.dev.ndmf.ui
             var newSymbols = string.Join(";", defines);
             if (newSymbols != currentSymbols)
             {
-                PlayerSettings.SetScriptingDefineSymbolsForGroup(buildTargetGroup, newSymbols);
+                PlayerSettings.SetScriptingDefineSymbols(buildTarget, newSymbols);
                 m_interactable.SetEnabled(false);
             }
         }
