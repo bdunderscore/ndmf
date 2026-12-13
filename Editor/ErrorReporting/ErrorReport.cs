@@ -218,6 +218,11 @@ namespace nadena.dev.ndmf
         public bool TryResolveAvatar(out GameObject av)
         {
             var scene = Scene;
+            if (!scene.IsValid() || !scene.isLoaded)
+            {
+                av = null;
+                return false;
+            }
 
             var firstPathElement = AvatarRootPath.Split('/')[0];
             var remaining = firstPathElement == AvatarRootPath ? null : AvatarRootPath.Substring(firstPathElement.Length + 1);
