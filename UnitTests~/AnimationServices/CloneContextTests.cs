@@ -52,5 +52,53 @@ namespace UnitTests.AnimationServices
 
             Assert.AreSame(originalClone, context.Clone(source));
         }
+
+        [Test]
+        public void NestedDistinctScopeDoesNotFlushOuterWorkIntoItsCache()
+        {
+            var context = new CloneContext(GenericPlatformAnimatorBindings.Instance);
+            var source = TrackObject(new AnimationClip());
+            var originalClone = context.Clone(source);
+            VirtualClip deferredClone = null;
+
+            context.GetOrClone(new object(), (ctx, _) =>
+            {
+                ctx.DeferCall(() => deferredClone = ctx.Clone(source));
+                using (ctx.PushDistinctScope())
+                {
+                    ctx.Clone(source);
+                }
+
+                return new object();
+            });
+
+            Assert.AreSame(originalClone, deferredClone);
+        }
+
+        [Test]
+        public void OverrideControllerTransitionTargetsCommittedLayerRoot()
+        {
+            var controller = TrackObject(new AnimatorController());
+            var root = TrackObject(new AnimatorStateMachine { name = "Locomotion" });
+            var nested = TrackObject(root.AddStateMachine("Nested"));
+            var source = TrackObject(nested.AddState("Source"));
+            TrackObject(source.AddTransition(root));
+            controller.layers = new[] { new AnimatorControllerLayer { stateMachine = root } };
+            var overrideController = TrackObject(new AnimatorOverrideController(controller));
+
+            var context = new CloneContext(GenericPlatformAnimatorBindings.Instance);
+            var commitContext = new CommitContext(context.PlatformBindings);
+            try
+            {
+                var committed = commitContext.CommitObject(context.Clone(overrideController));
+                var committedRoot = committed.layers[0].stateMachine;
+                var committedSource = committedRoot.stateMachines[0].stateMachine.states[0].state;
+                Assert.AreSame(committedRoot, committedSource.transitions[0].destinationStateMachine);
+            }
+            finally
+            {
+                commitContext.DestroyAllImmediate();
+            }
+        }
     }
 }
