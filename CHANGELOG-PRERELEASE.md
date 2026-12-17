@@ -10,7 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 ### Fixed
-- [#888] Fixed Scene view previews failing when a preview filter has an empty renderer group.
 
 ### Changed
 
@@ -19,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 ### Deprecated
+
+## [1.15.4] - [2026-12-17]
+
+### Fixed
+- [#888] Fixed Scene view previews failing when a preview filter has an empty renderer group.
 
 ## [1.15.3] - [2026-12-13]
 
