@@ -122,7 +122,10 @@ namespace nadena.dev.ndmf.preview
             {
                 Profiler.EndSample();
             }
-            if (groups.IsEmpty) 
+
+            // Empty groups have no preview node or renderer to sort by.
+            groups = groups.RemoveAll(group => group.IsEmpty);
+            if (groups.IsEmpty)
             {
                 return new CachedGroups(ImmutableList<RenderGroup>.Empty);
             }
