@@ -1,4 +1,6 @@
-﻿using System.Linq;
+﻿using System;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -138,7 +140,7 @@ namespace nadena.dev.ndmf.preview
             if (!_previewScene.IsValid())
             {
                 // Load scene from asset
-                var assetPath = AssetDatabase.GUIDToAssetPath(PreviewSceneGuid);
+                var assetPath = GetOpenablePreviewScenePath();
                 PreviewSceneSaveHook.PreviewScenePath = assetPath;
                 
                 _previewScene = EditorSceneManager.OpenScene(assetPath, OpenSceneMode.Additive);
@@ -163,6 +165,68 @@ namespace nadena.dev.ndmf.preview
             return s == _previewScene;
         }
         
+        /// <summary>
+        ///     Folder (under Assets) holding a writable copy of the preview scene, used when NDMF is installed in an
+        ///     immutable package (registry, git, etc), where Unity can't open the packaged scene.
+        ///     This is deliberately not inside the temporary asset root, as that gets deleted by
+        ///     AvatarProcessor.CleanTemporaryAssets while the preview scene may still be open. The leading underscores
+        ///     keep it from colliding with the per-avatar folders created in the generated assets root.
+        /// </summary>
+        private static string WritableSceneCopyRoot => AvatarProcessor.ManualProcessAssetRoot + "/__NDMFPreview";
+
+        /// <summary>
+        ///     Returns the path of a preview scene asset that can be opened. This is the scene shipped in the package
+        ///     when the package is writable; otherwise, it's a copy of that scene under WritableSceneCopyRoot
+        ///     (created on demand).
+        /// </summary>
+        private static string GetOpenablePreviewScenePath()
+        {
+            var packagedPath = AssetDatabase.GUIDToAssetPath(PreviewSceneGuid);
+            if (string.IsNullOrEmpty(packagedPath) || AvatarProcessor.IsAssetPathWritable(packagedPath))
+            {
+                return packagedPath;
+            }
+
+            var copyPath = WritableSceneCopyRoot + "/" + Path.GetFileName(packagedPath);
+            if (string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID(copyPath)))
+            {
+                if (File.Exists(copyPath))
+                {
+                    // The file exists on disk, but the asset database doesn't know about it (yet)
+                    AssetDatabase.ImportAsset(copyPath);
+                }
+                else
+                {
+                    EnsureFolderExists(WritableSceneCopyRoot);
+
+                    if (!AssetDatabase.CopyAsset(packagedPath, copyPath))
+                    {
+                        throw new InvalidOperationException(
+                            $"NDMF: failed to copy the preview scene from {packagedPath} to {copyPath}");
+                    }
+                }
+            }
+
+            return copyPath;
+        }
+
+        private static void EnsureFolderExists(string folder)
+        {
+            var parts = folder.Split('/');
+            var current = parts[0];
+
+            for (var i = 1; i < parts.Length; i++)
+            {
+                var next = current + "/" + parts[i];
+                if (!AssetDatabase.IsValidFolder(next))
+                {
+                    AssetDatabase.CreateFolder(current, parts[i]);
+                }
+
+                current = next;
+            }
+        }
+
         private static void ResetPreviewScene()
         {
             if (_previewScene.IsValid()) EditorSceneManager.CloseScene(_previewScene, true);
