@@ -131,7 +131,9 @@ namespace nadena.dev.ndmf.preview
         public static Scene GetPreviewScene()
         {
             if (_previewScene.IsValid()) return _previewScene;
-            if (EditorApplication.isPlayingOrWillChangePlaymode) return default;
+            // isPlayingOrWillChangePlaymode is already false while exiting play mode, but OpenScene still throws until
+            // isPlaying is false as well.
+            if (EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode) return default;
             if (_assemblyReloading) return default;
 
             _previewScene = SceneManager.GetSceneByName(PreviewSceneName);
