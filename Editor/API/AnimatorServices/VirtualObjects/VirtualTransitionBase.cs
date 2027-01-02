@@ -5,8 +5,8 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using JetBrains.Annotations;
+using UnityEditor;
 using UnityEditor.Animations;
-using Object = UnityEngine.Object;
 
 namespace nadena.dev.ndmf.animator
 {
@@ -41,7 +41,7 @@ namespace nadena.dev.ndmf.animator
 
         protected VirtualTransitionBase(VirtualTransitionBase cloneSource)
         {
-            _transition = Object.Instantiate(cloneSource._transition);
+            _transition = CloneTransitionObject(cloneSource._transition);
             Name = cloneSource.Name;
             Conditions = cloneSource.Conditions;
             DestinationState = cloneSource.DestinationState;
@@ -108,6 +108,27 @@ namespace nadena.dev.ndmf.animator
             set => _transition.solo = I(value);
         }
 
+        private static AnimatorTransitionBase CloneTransitionObject(AnimatorTransitionBase transition)
+        {
+            // Object.Instantiate is extremely slow for transitions; CopySerialized into a new object is much faster.
+            AnimatorTransitionBase cloned;
+            if (transition is AnimatorStateTransition)
+            {
+                var ast = new AnimatorStateTransition();
+                EditorUtility.CopySerialized(transition, ast);
+                cloned = ast;
+            }
+            else
+            {
+                var at = new AnimatorTransition();
+                EditorUtility.CopySerialized(transition, at);
+                cloned = at;
+            }
+
+            cloned.name = transition.name;
+            return cloned;
+        }
+
         protected static VirtualTransitionBase CloneInternal(
             CloneContext context,
             AnimatorTransitionBase transition
@@ -115,8 +136,7 @@ namespace nadena.dev.ndmf.animator
         {
             if (context.TryGetValue(transition, out VirtualStateTransition? clone)) return clone!;
 
-            var cloned = Object.Instantiate(transition)!;
-            cloned.name = transition.name;
+            var cloned = CloneTransitionObject(transition);
 
             VirtualTransitionBase virtualTransition;
             switch (cloned)
