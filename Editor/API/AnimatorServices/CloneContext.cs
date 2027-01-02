@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
+using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -201,7 +202,9 @@ namespace nadena.dev.ndmf.animator
 
         internal StateMachineBehaviour ImportBehaviour(StateMachineBehaviour behaviour)
         {
-            var newBehaviour = Object.Instantiate(behaviour);
+            // Object.Instantiate is surprisingly slow for these objects; CreateInstance + CopySerialized is much faster.
+            var newBehaviour = (StateMachineBehaviour)ScriptableObject.CreateInstance(behaviour.GetType());
+            EditorUtility.CopySerialized(behaviour, newBehaviour);
             newBehaviour.name = behaviour.name;
             PlatformBindings.VirtualizeStateBehaviour(this, newBehaviour);
             return newBehaviour;

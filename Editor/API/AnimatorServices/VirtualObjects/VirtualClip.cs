@@ -188,7 +188,9 @@ namespace nadena.dev.ndmf.animator
         /// <returns></returns>
         public VirtualClip Clone()
         {
-            var newClip = Object.Instantiate(_clip);
+            // Object.Instantiate is slow for AnimationClips; CopySerialized into a new clip is much faster.
+            var newClip = new AnimationClip();
+            EditorUtility.CopySerialized(_clip, newClip);
             newClip.name = _clip.name;
 
             var virtualClip = new VirtualClip(null, newClip, IsMarkerClip);
@@ -243,7 +245,9 @@ namespace nadena.dev.ndmf.animator
             else
             {
                 // fast path to avoid manually cloning everything
-                _clip = Object.Instantiate(oldClip);
+                // Object.Instantiate is slow for AnimationClips; CopySerialized into a new clip is much faster.
+                _clip = new AnimationClip();
+                EditorUtility.CopySerialized(oldClip, _clip);
                 _clip.name = oldClip.name;
 
                 foreach (var binding in AnimationUtility.GetCurveBindings(oldClip))
